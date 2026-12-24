@@ -2,11 +2,22 @@ services:
   factory:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${FACTORY_PORT:-8001}:8000"
     volumes:
       - ./memory:/app/memory
       - ./.claude:/app/.claude
       - ./audit:/app/audit
       - ./workspace:/app/workspace
+      - ./data:/app/data
+    environment:
+      WORKSPACE_DIR: /app/workspace
+      DB_PATH: /app/data/factory.db
+      MCP_REMOTE_CONFIG_DIR: /app/data/mcp-auth
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     env_file:
       - .env

@@ -1,3 +1,5 @@
+> **Local setup:** This checkout includes setup fixes. Start with [GETTING_STARTED.md](GETTING_STARTED.md). Ticket processing stays disabled until credentials and integrations are verified. The upstream README below is retained as reference.
+
 # Minimum Viable Factory
 
 **Ticket in, deployed web app out.** The full SDLC — spec, architecture, code, review, tests, deploy — run by Claude Code agents, with a human approving at three gates. It greenfields web apps from idea to production: describe what you want, and agents build, test, and deploy it from scratch, each app in its own GitHub repo (scaffolded Next.js + TypeScript + Tailwind + Jest). Large tickets are decomposed into subtasks, built in dependency order, then reviewed and tested in parallel. Watch it all live in [Mission Control](#mission-control). Brownfield support (existing codebases, new features, bug fixes) is next.

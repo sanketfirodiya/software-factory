@@ -1,38 +1,35 @@
 {
   "mcpServers": {
     "linear": {
-      "command": "npx",
-      "args": ["-y", "linear-mcp-server"],
-      "env": {
-        "LINEAR_API_KEY": "${LINEAR_API_KEY}"
+      "type": "http",
+      "url": "https://mcp.linear.app/mcp",
+      "headers": {
+        "Authorization": "Bearer ${LINEAR_API_KEY}"
       }
     },
     "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_TOKEN}"
       }
     },
     "vercel": {
       "command": "npx",
-      "args": ["-y", "@vercel/mcp"],
-      "env": {
-        "VERCEL_API_TOKEN": "${VERCEL_TOKEN}"
-      }
+      "args": [
+        "-y",
+        "mcp-remote@0.19.1",
+        "https://mcp.vercel.com",
+        "3334",
+        "--bind-host",
+        "0.0.0.0"
+      ]
     },
     "supabase": {
-      "command": "npx",
-      "args": ["-y", "@supabase/mcp-server-supabase"],
-      "env": {
-        "SUPABASE_ACCESS_TOKEN": "${SUPABASE_TOKEN}"
-      }
-    },
-    "slack": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-slack"],
-      "env": {
-        "SLACK_BOT_TOKEN": "${SLACK_TOKEN}"
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SUPABASE_TOKEN}"
       }
     }
   }

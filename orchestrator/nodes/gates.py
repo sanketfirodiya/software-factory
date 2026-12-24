@@ -47,6 +47,9 @@ async def gate(state: FactoryState, gate_name: str, next_state_hint: str) -> Fac
         audit_log(ticket_id, "blocked", gate_name)
         return {**state, "current_state": "Blocked", "error": error_msg}
 
+    if decision != next_state_hint:
+        raise ValueError(f"{gate_name} expected {next_state_hint}, got {decision}")
+
     # Post approval to Linear
     if issue_info:
         await comment_on_issue(

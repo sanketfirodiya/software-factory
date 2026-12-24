@@ -1,16 +1,20 @@
-FROM python:3.12-slim
+FROM node:24-bookworm-slim AS node
+FROM python:3.12-slim-bookworm
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 WORKDIR /app
-RUN apt-get update && apt-get install -y curl git && \
-    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
-    apt-get install -y nodejs && \
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    apt-get update && apt-get install -y --no-install-recommends curl git ca-certificates && \
     rm -rf /var/lib/apt/lists/*
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-RUN npm install -g @anthropic-ai/claude-code
+COPY requirements.lock .
+RUN pip install --no-cache-dir -r requirements.lock
+# The Python SDK bundles the Claude Code CLI. Install the other CLI used by skills.
+RUN npm install -g vercel@69.10.0 mcp-remote@0.19.1
 COPY orchestrator/ ./orchestrator/
 # Pre-create the bind-mount points and hand ownership to the unprivileged user,
 # so the app can write cloned repos, memory, and audit logs at runtime.
-RUN mkdir -p /app/workspace /app/memory /app/audit && \
+RUN mkdir -p /app/workspace /app/memory /app/audit /app/data && \
     useradd -m factory && \
     chown -R factory:factory /app
 USER factory

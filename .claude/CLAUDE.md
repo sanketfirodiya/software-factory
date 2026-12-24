@@ -10,13 +10,13 @@ When you finish your work, append your output under the correct section header (
 
 ## MCP Connections
 
-You have five MCP connections available:
+You have four MCP connections available. Slack notifications are sent by the orchestrator directly:
 
 - **Linear** (`mcp__linear__*`) — read ticket details, update ticket state, post comments. Use this to pull the full ticket description and to move the ticket forward when your work is done.
-- **GitHub** (`mcp__github__*`) — create branches, commit code, open PRs, post review comments, merge. Each app gets its own repo under the `ashtilawat` org.
+- **GitHub** (`mcp__github__*`) — create branches, commit code, open PRs, post review comments, merge. Each app gets its own repo under the owner supplied in the session prompt.
 - **Vercel** (`mcp__vercel__*`) — deploy frontend apps, check deploy status, manage projects. Use this for frontend deployment and post-deploy verification.
 - **Supabase** (`mcp__supabase__*`) — manage databases, run migrations, check project status. Use this for database operations and schema management.
-- **Slack** (`mcp__slack__*`) — post messages to channels. Use this only when your skill instructions tell you to.
+- **Slack** — the orchestrator sends progress and approval notifications; do not duplicate them.
 
 ## The App
 

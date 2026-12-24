@@ -10,6 +10,7 @@ from orchestrator.config import AGENT_TIMEOUT, PIPELINE_TIMEOUT, GITHUB_ORG, WOR
 from orchestrator.state import FactoryState
 from orchestrator.audit import audit_log
 from orchestrator.memory import append_memory
+from orchestrator.runtime import agent_options, check_result
 from orchestrator.slack import post_slack
 from orchestrator.linear import (
     update_linear_state,
@@ -48,11 +49,10 @@ async def create_app_infra(ticket_id: str, title: str) -> tuple[str, str]:
     sdk_ran = False
     output_parts: list[str] = []
     try:
-        from claude_agent_sdk import query as claude_query, ClaudeAgentOptions
+        from claude_agent_sdk import query as claude_query
 
-        options = ClaudeAgentOptions(
-            cwd=str(workspace),
-            permission_mode="bypassPermissions",
+        options = agent_options(
+            str(workspace),
             allowed_tools=["Bash", "mcp__github__*", "mcp__vercel__*", "mcp__supabase__*"],
         )
         prompt = (
@@ -107,14 +107,14 @@ async def create_app_infra(ticket_id: str, title: str) -> tuple[str, str]:
             f"Confirm everything is ready with `git status` and `npm run build`."
         )
         async for message in claude_query(prompt=prompt, options=options):
+            check_result(message)
             if hasattr(message, "content"):
                 for block in message.content:
                     if hasattr(block, "text"):
                         output_parts.append(block.text)
         sdk_ran = True
     except ImportError:
-        logger.warning("claude-agent-sdk not available, stubbing infra creation")
-        workspace.mkdir(parents=True, exist_ok=True)
+        raise RuntimeError("claude-agent-sdk is required; install the factory dependencies")
 
     issue_info = await get_issue_id(ticket_id)
 
@@ -201,6 +201,15 @@ async def run_pipeline(ticket_id: str, title: str, state_name: str) -> None:
         existing = await graph.aget_state(config)
 
         if existing and existing.values and existing.tasks:
+            expected = {"gate_1": "In Arch", "gate_2": "In Dev", "gate_3": "In Deploy"}
+            waiting = {expected[t.name] for t in existing.tasks
+                       if t.name in expected and t.interrupts}
+            if state_name != "Blocked" and state_name not in waiting:
+                audit_log(ticket_id, "pipeline_skip", f"unexpected approval: {state_name}")
+                return
+            if not waiting:
+                audit_log(ticket_id, "pipeline_skip", "no approval gate waiting")
+                return
             # Resume from interrupt
             audit_log(ticket_id, "pipeline_resume", state_name)
             await asyncio.wait_for(
@@ -208,6 +217,9 @@ async def run_pipeline(ticket_id: str, title: str, state_name: str) -> None:
                 timeout=PIPELINE_TIMEOUT,
             )
         else:
+            if state_name != "In Spec" or (existing and existing.values):
+                audit_log(ticket_id, "pipeline_skip", "only a new In Spec ticket may start")
+                return
             # New ticket — create infra, stage sub-issues, then start pipeline
             repo_full, workspace_path = await create_app_infra(ticket_id, title)
             stage_subs = await ensure_stage_sub_issues(ticket_id)

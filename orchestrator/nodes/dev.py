@@ -8,6 +8,7 @@ from orchestrator.config import MEMORY_DIR, logger
 from orchestrator.state import FactoryState
 from orchestrator.audit import audit_log
 from orchestrator.memory import append_memory
+from orchestrator.runtime import agent_options, check_result
 from orchestrator.slack import post_slack
 from orchestrator.linear import (
     get_issue_id,
@@ -114,11 +115,10 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
     branch_name = f"{ticket_id}/implementation"
     workspace_path = state.get("workspace_path", "/app")
     try:
-        from claude_agent_sdk import query as claude_query, ClaudeAgentOptions
+        from claude_agent_sdk import query as claude_query
 
-        options = ClaudeAgentOptions(
-            cwd=workspace_path,
-            permission_mode="bypassPermissions",
+        options = agent_options(
+            workspace_path,
             allowed_tools=["Bash"],
         )
         branch_prompt = (
@@ -126,10 +126,10 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
             f"git checkout -b {branch_name} 2>/dev/null || git checkout {branch_name}\n"
             f"Just run the commands and confirm the branch is ready."
         )
-        async for _ in claude_query(prompt=branch_prompt, options=options):
-            pass
+        async for message in claude_query(prompt=branch_prompt, options=options):
+            check_result(message)
     except ImportError:
-        logger.warning("claude-agent-sdk not available for branch creation")
+        raise RuntimeError("claude-agent-sdk is required")
 
     audit_log(ticket_id, "dev_parallel_start", f"{len(subtasks)} subtasks")
 
@@ -180,11 +180,10 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
     # Open a single PR with all changes
     audit_log(ticket_id, "dev_parallel_done", f"all {len(subtasks)} subtasks complete")
     try:
-        from claude_agent_sdk import query as claude_query, ClaudeAgentOptions
+        from claude_agent_sdk import query as claude_query
 
-        options = ClaudeAgentOptions(
-            cwd=workspace_path,
-            permission_mode="bypassPermissions",
+        options = agent_options(
+            workspace_path,
             allowed_tools=["Bash", "Read", "Glob", "mcp__github__*", "mcp__linear__*"],
         )
         pr_prompt = (
@@ -199,6 +198,7 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
         )
         pr_output = []
         async for message in claude_query(prompt=pr_prompt, options=options):
+            check_result(message)
             if hasattr(message, "content"):
                 for block in message.content:
                     if hasattr(block, "text"):
@@ -206,7 +206,7 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
         pr_text = "\n".join(pr_output)
         append_memory(ticket_id, "Implementation", f"### PR\n{pr_text}")
     except ImportError:
-        logger.warning("claude-agent-sdk not available for PR creation")
+        raise RuntimeError("claude-agent-sdk is required")
 
     await update_linear_state(ticket_id, "In QA")
     if parent_id:

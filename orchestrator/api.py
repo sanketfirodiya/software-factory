@@ -3,6 +3,7 @@
 import hmac
 import json
 import hashlib
+from pathlib import Path
 
 from contextlib import asynccontextmanager
 
@@ -10,11 +11,14 @@ from fastapi import FastAPI, Request, BackgroundTasks, HTTPException
 from langsmith import traceable
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from orchestrator.config import DB_PATH, LINEAR_WEBHOOK_SECRET, logger
+from orchestrator.config import (
+    DB_PATH, LINEAR_WEBHOOK_SECRET, LINEAR_TEAM_ID, LINEAR_PROJECT_ID,
+    FACTORY_ENABLED, logger,
+)
 from orchestrator.state import TRIGGER_STATES
 from orchestrator.audit import audit_log
 from orchestrator.memory import init_memory
-from orchestrator.linear import resolve_state_name
+from orchestrator.linear import resolve_state_name, get_issue_id
 from orchestrator.graph import build_graph
 from orchestrator import pipeline
 from orchestrator.dashboard import router as dashboard_router
@@ -22,6 +26,7 @@ from orchestrator.dashboard import router as dashboard_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     async with AsyncSqliteSaver.from_conn_string(DB_PATH) as checkpointer:
         builder = build_graph()
         pipeline.graph = builder.compile(checkpointer=checkpointer)
@@ -43,6 +48,10 @@ async def health():
 @traceable(run_type="chain", name="webhook_linear")
 @app.post("/webhook/linear")
 async def webhook_linear(request: Request, background_tasks: BackgroundTasks):
+    if not FACTORY_ENABLED:
+        raise HTTPException(status_code=503, detail="factory disabled; finish setup first")
+    if not LINEAR_WEBHOOK_SECRET or not LINEAR_TEAM_ID or not LINEAR_PROJECT_ID:
+        raise HTTPException(status_code=503, detail="webhook scope or secret is not configured")
     body = await request.body()
 
     # Verify the payload actually came from Linear (HMAC-SHA256 of the raw body).
@@ -65,6 +74,13 @@ async def webhook_linear(request: Request, background_tasks: BackgroundTasks):
         return {"ok": True, "skipped": True}
 
     data = payload.get("data", {})
+    # Comments and the factory's own progress updates must not resume gates.
+    if "stateId" not in payload.get("updatedFrom", {}):
+        return {"ok": True, "skipped": True}
+    if (data.get("teamId") != LINEAR_TEAM_ID
+            or data.get("projectId") != LINEAR_PROJECT_ID
+            or data.get("parentId")):
+        return {"ok": True, "skipped": True}
     state_id = data.get("stateId")
     if not state_id:
         return {"ok": True, "skipped": True}
@@ -75,8 +91,11 @@ async def webhook_linear(request: Request, background_tasks: BackgroundTasks):
         return {"ok": True, "skipped": True, "state": state_name}
 
     # Extract ticket info
-    ticket_number = data.get("number")
-    ticket_id = f"LIN-{ticket_number}"
+    # Query the UUID to get the real team identifier (e.g. ENG-42).
+    issue = await get_issue_id(data.get("id", ""))
+    if not issue or not issue.get("identifier"):
+        raise HTTPException(status_code=502, detail="could not resolve Linear issue")
+    ticket_id = issue["identifier"]
     title = data.get("title", "Untitled")
 
     audit_log(ticket_id, "webhook_received", f"{state_name} (stateId={state_id})")

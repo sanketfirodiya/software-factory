@@ -55,11 +55,17 @@ def build_graph() -> StateGraph:
     builder.add_conditional_edges(
         "pm_agent", should_block, {"blocked_handler": "blocked_handler", "continue": "gate_1"}
     )
-    builder.add_edge("gate_1", "architect_agent")
+    builder.add_conditional_edges(
+        "gate_1", should_block,
+        {"blocked_handler": "blocked_handler", "continue": "architect_agent"},
+    )
     builder.add_conditional_edges(
         "architect_agent", should_block, {"blocked_handler": "blocked_handler", "continue": "gate_2"}
     )
-    builder.add_edge("gate_2", "decompose")
+    builder.add_conditional_edges(
+        "gate_2", should_block,
+        {"blocked_handler": "blocked_handler", "continue": "decompose"},
+    )
     builder.add_edge("decompose", "dev_parallel")
 
     # Fan-out: dev_parallel -> review + test in parallel (or block)
@@ -69,7 +75,10 @@ def build_graph() -> StateGraph:
     builder.add_edge("review_agent", "gate_3")
     builder.add_edge("test_agent", "gate_3")
 
-    builder.add_edge("gate_3", "deploy_agent")
+    builder.add_conditional_edges(
+        "gate_3", should_block,
+        {"blocked_handler": "blocked_handler", "continue": "deploy_agent"},
+    )
     builder.add_conditional_edges(
         "deploy_agent", should_block, {"blocked_handler": "blocked_handler", "continue": "done_handler"}
     )

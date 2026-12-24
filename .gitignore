@@ -7,4 +7,10 @@ node_modules/
 workspace/*
 !workspace/.gitkeep
 audit/
-memory/
+memory/*
+!memory/_template.md
+.venv/
+data/
+.pytest_cache/
+.env.*
+!.env.example

@@ -1,9 +1,11 @@
 """Linear GraphQL API helpers and sub-issue lifecycle management."""
 
+import json
+
 import httpx
 from langsmith import traceable
 
-from orchestrator.config import LINEAR_API_KEY, logger
+from orchestrator.config import LINEAR_API_KEY, LINEAR_TEAM_ID, logger
 from orchestrator.audit import audit_log
 
 LINEAR_GQL = "https://api.linear.app/graphql"
@@ -14,11 +16,11 @@ _state_name_cache: dict[str, str] = {}
 # Agent stages — one Linear sub-issue is created per stage
 AGENT_STAGES = [
     ("Spec", "PM Agent writes a structured spec from the raw ticket"),
-    ("Architecture", "Architect Agent produces a technical design and subtask breakdown"),
+    ("Architecture Decision", "Architect Agent produces a technical design and subtask breakdown"),
     ("Implementation", "Dev Agent writes code and opens a PR"),
     ("Code Review", "Review Agent checks correctness, security, and conventions"),
-    ("Tests", "Test Agent writes and runs Jest tests"),
-    ("Deploy", "Deploy Agent ships to Vercel and verifies health"),
+    ("Test Results", "Test Agent writes and runs Jest tests"),
+    ("Deploy Log", "Deploy Agent ships to Vercel and verifies health"),
 ]
 
 
@@ -69,7 +71,8 @@ async def resolve_state_name(state_id: str) -> str | None:
 
 async def _get_state_id(state_name: str) -> str | None:
     data = await _linear_gql(
-        '{ workflowStates(filter: { name: { eq: "%s" } }) { nodes { id } } }' % state_name
+        '{ workflowStates(filter: { name: { eq: %s }, team: { id: { eq: %s } } }) { nodes { id } } }'
+        % (json.dumps(state_name), json.dumps(LINEAR_TEAM_ID))
     )
     nodes = data.get("data", {}).get("workflowStates", {}).get("nodes", [])
     return nodes[0]["id"] if nodes else None
@@ -81,16 +84,12 @@ async def update_linear_state(ticket_id: str, state_name: str) -> None:
     if not state_uuid:
         audit_log(ticket_id, "linear_update_failed", f"State '{state_name}' not found")
         return
-    number = ticket_id.replace("LIN-", "")
-    data = await _linear_gql(
-        '{ issues(filter: { number: { eq: %s } }) { nodes { id } } }' % number
-    )
-    issues = data.get("data", {}).get("issues", {}).get("nodes", [])
-    if not issues:
+    issue = await get_issue_id(ticket_id)
+    if not issue:
         return
     await _linear_gql(
         'mutation { issueUpdate(id: "%s", input: { stateId: "%s" }) { success } }'
-        % (issues[0]["id"], state_uuid)
+        % (issue["id"], state_uuid)
     )
     audit_log(ticket_id, "linear_state_update", state_name)
 
@@ -101,13 +100,12 @@ async def update_linear_state(ticket_id: str, state_name: str) -> None:
 
 
 async def get_issue_id(ticket_id: str) -> dict | None:
-    """Resolve LIN-xx to a Linear issue UUID + team info."""
-    number = ticket_id.replace("LIN-", "")
+    """Resolve an exact issue identifier or UUID; support every team prefix."""
     data = await _linear_gql(
-        '{ issues(filter: { number: { eq: %s } }) { nodes { id team { id } } } }' % number
+        '{ issue(id: %s) { id identifier team { id } } }' % json.dumps(ticket_id)
     )
-    nodes = data.get("data", {}).get("issues", {}).get("nodes", [])
-    return nodes[0] if nodes else None
+    return data.get("data", {}).get("issue")
+
 
 
 @traceable(run_type="tool", name="linear_create_sub_issue")
@@ -201,15 +199,10 @@ async def ensure_stage_sub_issues(ticket_id: str) -> dict[str, str]:
 async def complete_stage_sub_issue(ticket_id: str, stage_name: str, sub_issue_id: str) -> None:
     """Mark a stage sub-issue as Done."""
     # Resolve the sub-issue's internal ID from its identifier
-    number = sub_issue_id.replace("LIN-", "")
-    data = await _linear_gql(
-        '{ issues(filter: { number: { eq: %s } }) { nodes { id } } }' % number
-    )
-    nodes = data.get("data", {}).get("issues", {}).get("nodes", [])
-    if not nodes:
+    issue = await get_issue_id(sub_issue_id)
+    if not issue:
         return
-
-    sub_uuid = nodes[0]["id"]
+    sub_uuid = issue["id"]
 
     # Move to Done
     done_id = await _get_state_id("Done")
@@ -227,12 +220,8 @@ async def update_stage_progress(
     ticket_id: str, stage_name: str, sub_issue_id: str, message: str
 ) -> None:
     """Post a progress update as a comment on a stage sub-issue."""
-    number = sub_issue_id.replace("LIN-", "")
-    data = await _linear_gql(
-        '{ issues(filter: { number: { eq: %s } }) { nodes { id } } }' % number
-    )
-    nodes = data.get("data", {}).get("issues", {}).get("nodes", [])
-    if not nodes:
+    issue = await get_issue_id(sub_issue_id)
+    if not issue:
         return
-    await comment_on_issue(nodes[0]["id"], message)
+    await comment_on_issue(issue["id"], message)
     audit_log(ticket_id, f"stage_progress:{stage_name}", message[:100])

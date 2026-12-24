@@ -34,9 +34,9 @@ class FactoryState(TypedDict):
 #
 # The graph is linear and always enters at `pm_agent`; these states do NOT
 # select a graph node. Moving a ticket into "In Spec" starts a new run. The
-# other four are the gate-approval targets — moving the ticket into one is what
+# approval targets and Blocked resume a waiting gate. Moving into one
 # resumes the interrupted graph at the corresponding gate (see nodes/gates.py
 # and pipeline.run_pipeline's resume branch). Any other state is ignored.
 TRIGGER_STATES: frozenset[str] = frozenset(
-    {"In Spec", "In Arch", "In Dev", "In QA", "In Deploy"}
+    {"In Spec", "In Arch", "In Dev", "In Deploy", "Blocked"}
 )

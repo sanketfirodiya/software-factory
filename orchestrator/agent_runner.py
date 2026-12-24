@@ -8,6 +8,7 @@ from orchestrator.config import SKILLS_DIR, MEMORY_DIR, AGENT_TIMEOUT, logger
 from orchestrator.state import FactoryState
 from orchestrator.audit import audit_log
 from orchestrator.memory import append_memory
+from orchestrator.runtime import agent_options, check_result
 from orchestrator.linear import (
     update_linear_state,
     complete_stage_sub_issue,
@@ -84,20 +85,20 @@ async def run_agent(
         )
 
     try:
-        from claude_agent_sdk import query as claude_query, ClaudeAgentOptions
+        from claude_agent_sdk import query as claude_query
 
-        options = ClaudeAgentOptions(
-            cwd=workspace_path,
-            permission_mode="bypassPermissions",
+        options = agent_options(
+            workspace_path,
             allowed_tools=[
                 "Read", "Write", "Edit", "Bash", "Glob", "Grep",
                 "mcp__linear__*", "mcp__github__*",
-                "mcp__vercel__*", "mcp__supabase__*", "mcp__slack__*",
+                "mcp__vercel__*", "mcp__supabase__*",
             ],
         )
         async def _collect() -> list[str]:
             parts: list[str] = []
             async for message in claude_query(prompt=prompt, options=options):
+                check_result(message)
                 if hasattr(message, "content"):
                     for block in message.content:
                         if hasattr(block, "text"):
@@ -109,8 +110,7 @@ async def run_agent(
         output_parts = await asyncio.wait_for(_collect(), timeout=AGENT_TIMEOUT)
         output = "\n".join(output_parts)
     except ImportError:
-        output = f"[STUB] {memory_section} completed for {ticket_id}"
-        logger.warning("claude-agent-sdk not available, using stub")
+        raise RuntimeError("claude-agent-sdk is required; install the factory dependencies")
 
     append_memory(ticket_id, memory_section, output)
 
