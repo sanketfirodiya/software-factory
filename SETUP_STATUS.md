@@ -14,7 +14,7 @@ The local factory is running in Docker. Cloud setup remains incomplete.
 - Verified all eight required workflow states through the Linear API. Team/project IDs are saved in `.env`.
 - Existing services on host port 8000 were left running; this factory uses host port 8001.
 - All required credential entries are present. Read-only API checks passed for Anthropic, GitHub, Vercel, Supabase and Linear.
-- Created the private personal repository [sanketfirodiya/software-factory](https://github.com/sanketfirodiya/software-factory). `origin` points there; `upstream` points to the original repository.
+- Created the personal repository [sanketfirodiya/software-factory](https://github.com/sanketfirodiya/software-factory), now public. `origin` points there; `upstream` points to the original repository.
 
 ## Remaining
 
