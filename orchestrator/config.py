@@ -38,3 +38,6 @@ PIPELINE_TIMEOUT = 4 * 60 * 60  # 4 hours — overall safety cap for a graph run
 # Logging
 logger = logging.getLogger("factory")
 logging.basicConfig(level=logging.INFO)
+# Request URLs can contain credentials (notably Slack incoming webhooks).
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpx2").setLevel(logging.WARNING)

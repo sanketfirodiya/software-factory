@@ -15,7 +15,7 @@ async def post_slack(message: str) -> None:
         async with httpx.AsyncClient(timeout=10) as client:
             resp = await client.post(SLACK_WEBHOOK_URL, json={"text": message})
         if resp.status_code >= 400:
-            logger.warning("Slack webhook HTTP %s: %s", resp.status_code, resp.text[:200])
+            logger.warning("Slack webhook HTTP %s", resp.status_code)
     except httpx.HTTPError as e:
         # Never let a Slack outage break the pipeline.
-        logger.warning("Slack post failed: %s", e)
+        logger.warning("Slack post failed: %s", type(e).__name__)

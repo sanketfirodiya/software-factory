@@ -1,6 +1,6 @@
 # Setup status
 
-The local factory is running in Docker. Cloud setup remains incomplete.
+The local factory is running in Docker. Service connections are configured; ticket processing remains paused until the first controlled trial.
 
 ## Verified
 
@@ -9,18 +9,27 @@ The local factory is running in Docker. Cloud setup remains incomplete.
 - Ticket processing is disabled; the webhook returns HTTP 503.
 - Node 24.24.0, Vercel CLI 69.10.0 and the bundled Claude Code runtime are installed.
 - SQLite checkpoints live in the bind-mounted `data/` directory.
-- 41 local tests pass, including rejection at every gate and resuming a paused gate after reopening SQLite.
+- 52 local tests pass, including rejection at every gate, resuming a paused gate after reopening SQLite, the Git credential helper's host restrictions, and keeping webhook secrets out of Slack failure logs.
 - Created Linear team **Software Factory** (`FACT`) and the [software factory project](https://linear.app/sanketf/project/software-factory-158de81370bc).
 - Verified all eight required workflow states through the Linear API. Team/project IDs are saved in `.env`.
 - Existing services on host port 8000 were left running; this factory uses host port 8001.
 - All required credential entries are present. Read-only API checks passed for Anthropic, GitHub, Vercel, Supabase and Linear.
+- The updated factory GitHub token successfully created a private empty test repository.
+- Linear, GitHub and Supabase MCP sessions initialized and listed their tools successfully.
+- Vercel browser authorization completed. A fresh session in the factory container reused the saved OAuth credentials and listed its tools successfully.
+- A factory-specific ngrok tunnel reaches the service on port 8001; the public health endpoint returned HTTP 200. The existing port-8000 tunnel was preserved.
+- Registered the **Software Factory** Linear webhook for the `FACT` team, using the local signing secret. Webhook delivery is disabled until the first controlled run. Its ID and current public URL are stored in `.env`.
+- Configured the container's Git credential helper and copied the existing local Git author/committer identity into `.env`.
+- Verified private-repository Git access and a local temporary commit from inside the container, without pushing application code.
 - Created the personal repository [sanketfirodiya/software-factory](https://github.com/sanketfirodiya/software-factory), now public. `origin` points there; `upstream` points to the original repository.
 
 ## Remaining
 
-The GitHub token in `.env` can authenticate but lacks permission to create repositories. Before application provisioning, adjust its permissions. Your existing GitHub CLI login was used to create the personal factory repository; that credential was not copied into `.env`.
+Before a first trial, enable the **Software Factory** Linear webhook and `FACTORY_ENABLED` together after checking the tunnel address. No application build has been started.
 
-Complete the Vercel MCP browser login. The Linear webhook/tunnel configuration and Slack delivery still need verification. Follow [GETTING_STARTED.md](GETTING_STARTED.md). The Supabase token's read-only project access is verified; application provisioning and database write permissions are not verified by the health check.
+The authorized Slack setup notification returned HTTP 500; delivery is unconfirmed and was not retried. Slack failures are nonfatal, and approval decisions happen in Linear. The Supabase token's read-only project access is verified; application provisioning and database write permissions are not verified by the health check. Follow [GETTING_STARTED.md](GETTING_STARTED.md).
+
+The temporary empty private repository `factory-permission-check` remains because the available API credentials cannot delete repositories. It contains no code and can be removed through GitHub's repository settings.
 
 Keep `FACTORY_ENABLED=false` until the first controlled run is wanted. No application ticket, app repository, Vercel app, Supabase app or paid agent session was created during setup.
 

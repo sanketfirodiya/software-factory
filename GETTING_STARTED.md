@@ -17,11 +17,15 @@ Open `.env` in this folder. It was created with owner-only file permissions and 
 | `LINEAR_WEBHOOK_SECRET` | Signing secret from the webhook configured in step 4 |
 | `GITHUB_TOKEN` | [GitHub token settings](https://github.com/settings/tokens); the factory needs repository creation, code, issues and pull requests access for its app repos |
 | `GITHUB_ORG` | Your GitHub username or organization that will own generated app repos |
+| `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | Git author identity for commits made by agents |
+| `GIT_COMMITTER_NAME`, `GIT_COMMITTER_EMAIL` | Git committer identity; normally use the same values as the author |
 | `VERCEL_TOKEN` | [Vercel token settings](https://vercel.com/account/settings/tokens); used by the Vercel CLI |
 | `SUPABASE_TOKEN` | [Supabase access tokens](https://supabase.com/dashboard/account/tokens); management access for the intended factory resources |
 | `SLACK_WEBHOOK_URL` | Incoming webhook for your factory notification channel |
 
 `SLACK_TOKEN` is optional: the orchestrator already posts directly through the incoming webhook. LangSmith is optional and tracing starts disabled. Do not add `WORKSPACE_DIR` or `DB_PATH` to `.env` when using Docker; Compose supplies the container paths.
+
+This installation copied the Git identity from your existing local Git configuration into `.env`. Docker installs a credential helper that reads `GITHUB_TOKEN` for HTTPS `github.com` requests. It never stores the token in a remote URL or sends it to a different host. Missing credentials fail immediately instead of opening an interactive prompt.
 
 ## 2. Prepare Linear and Slack
 
@@ -65,7 +69,7 @@ docker compose exec factory python -m orchestrator.doctor --online
 
 The first command reports presence of required settings without printing values. The second validates API credentials and Linear team/project/workflow configuration using read-only requests. It does not start agents, send Slack messages or provision resources. Vercel's MCP login is separate, below.
 
-These read-only checks do not prove write permissions. During setup, the GitHub token in `.env` authenticated successfully but could not create a repository. The personal factory repository was created using your existing GitHub CLI login. Before starting application provisioning, give the factory token the repository creation/write permissions its workflow requires. The Supabase check lists accessible projects, so it works with scoped tokens that do not have organization-listing permission.
+These read-only checks do not prove write permissions. Repository creation has now been verified with the updated factory GitHub token. The Supabase check lists accessible projects, so it works with scoped tokens that do not have organization-listing permission. MCP connection checks are separate from these API checks.
 
 If you edit `.env`, recreate the service before re-running the checks:
 
@@ -83,6 +87,8 @@ ngrok http 8001
 
 In Linear, go to Settings → API → Webhooks. Add an Issues webhook pointing at `https://YOUR-TUNNEL/webhook/linear`. Select only the dedicated factory team if the UI offers team scoping. Copy its signing secret into `LINEAR_WEBHOOK_SECRET`, then recreate the container.
 
+This installation already has a webhook named **Software Factory**, scoped to the `FACT` team. It is disabled until the first controlled run. The configured webhook ID and current tunnel address are saved locally as `LINEAR_WEBHOOK_ID` and `FACTORY_PUBLIC_URL` in `.env`. The factory-specific tunnel targets port 8001; the existing port-8000 tunnel was left running.
+
 The endpoint additionally checks the configured team and project IDs, ignores sub-issues and unrelated edits, and requires a state change. It intentionally returns HTTP 503 while processing is disabled. With ngrok's temporary URLs, update the Linear webhook URL whenever the tunnel hostname changes.
 
 The dashboard and its read-only API share the factory port with the webhook (host port 8001 by default). An ngrok tunnel to that port makes them reachable through the tunnel too; close the tunnel when you are not using webhook delivery.
@@ -90,6 +96,8 @@ The dashboard and its read-only API share the factory port with the webhook (hos
 ## 5. Authenticate Vercel's MCP connection
 
 The upstream `@vercel/mcp` npm package is unavailable. This checkout uses [Vercel's official hosted MCP](https://vercel.com/docs/agent-resources/vercel-mcp), which uses browser OAuth in addition to the separate CLI token.
+
+The one-time login for this installation is complete, and a fresh factory-container session successfully reused the saved credentials. Repeat the following login procedure only when reauthentication is required.
 
 Run this on your Mac from the factory directory:
 
@@ -112,7 +120,7 @@ Before enabling processing, verify:
 - Linear has the intended webhook URL and signing secret.
 - Slack's incoming webhook targets the intended factory channel.
 
-Keep processing disabled until you are ready for the first controlled ticket. To enable it later, set `FACTORY_ENABLED=true`, recreate the container and move a new parent ticket in the configured team/project to `In Spec`.
+Keep processing disabled until you are ready for the first controlled ticket. To enable it later, set `FACTORY_ENABLED=true`, recreate the container, enable the **Software Factory** webhook in Linear, and move a new parent ticket in the configured team/project to `In Spec`. Verify that the webhook still points to the active port-8001 tunnel before enabling delivery.
 
 Starting a ticket provisions infrastructure before the first spec approval. The upstream infrastructure prompt creates public GitHub app repositories and provisions Vercel/Supabase. Review those choices before your first actual application run.
 
@@ -148,5 +156,6 @@ The pinned `claude-agent-sdk` bundles the Claude Code executable; Node and the V
 - Ignores unrelated edits and completed-run retries, requires a webhook secret, and keeps processing explicitly disabled during setup.
 - Honors local workspace paths, persists SQLite through Docker recreation, pins Python dependencies and includes the Vercel CLI.
 - Treats missing SDK installations and SDK error results as failures rather than successful stub stages.
+- Configures Git commit identity through `.env` and supplies the GitHub token through a host-restricted credential helper, so agent Git operations run without interactive prompts.
 
 The tests cover local orchestration and mocked integrations. They do not establish that a paid agent can provision, build and deploy a real app. Agent-generated review/test reports still need human review at the gates.

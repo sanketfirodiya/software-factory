@@ -12,9 +12,12 @@ RUN pip install --no-cache-dir -r requirements.lock
 # The Python SDK bundles the Claude Code CLI. Install the other CLI used by skills.
 RUN npm install -g vercel@69.10.0 mcp-remote@0.19.1
 COPY orchestrator/ ./orchestrator/
+ENV GIT_TERMINAL_PROMPT=0
 # Pre-create the bind-mount points and hand ownership to the unprivileged user,
 # so the app can write cloned repos, memory, and audit logs at runtime.
-RUN mkdir -p /app/workspace /app/memory /app/audit /app/data && \
+RUN chmod 755 /app/orchestrator/git_credential.py && \
+    git config --system credential.https://github.com.helper /app/orchestrator/git_credential.py && \
+    mkdir -p /app/workspace /app/memory /app/audit /app/data && \
     useradd -m factory && \
     chown -R factory:factory /app
 USER factory

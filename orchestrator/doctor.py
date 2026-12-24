@@ -14,6 +14,7 @@ REQUIRED = (
     "ANTHROPIC_API_KEY", "LINEAR_API_KEY", "LINEAR_WEBHOOK_SECRET",
     "LINEAR_TEAM_ID", "LINEAR_PROJECT_ID", "GITHUB_TOKEN", "GITHUB_ORG",
     "VERCEL_TOKEN", "SUPABASE_TOKEN", "SLACK_WEBHOOK_URL",
+    "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
 )
 STATES = {"Backlog", "In Spec", "In Arch", "In Dev", "In QA", "In Deploy", "Done", "Blocked"}
 
@@ -99,8 +100,8 @@ async def online_checks() -> bool:
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             print("FAIL Linear: could not validate configuration")
             passed = False
-    print("PENDING Slack webhook delivery: no test message sent")
-    print("PENDING Vercel MCP OAuth: run the login step in GETTING_STARTED.md")
+    print("NOT CHECKED Slack delivery: this command does not post messages")
+    print("NOT CHECKED MCP sessions: these checks validate service APIs only")
     return passed
 
 
