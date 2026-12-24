@@ -9,7 +9,7 @@ The local factory is running in Docker. Service connections are configured; tick
 - Ticket processing is disabled; the webhook returns HTTP 503.
 - Node 24.24.0, Vercel CLI 69.10.0 and the bundled Claude Code runtime are installed.
 - SQLite checkpoints live in the bind-mounted `data/` directory.
-- 52 local tests pass, including rejection at every gate, resuming a paused gate after reopening SQLite, the Git credential helper's host restrictions, and keeping webhook secrets out of Slack failure logs.
+- 53 local tests pass, including rejection at every gate, resuming a paused gate after reopening SQLite, the Git credential helper's host restrictions, and useful Slack failure logs that exclude webhook secrets.
 - Created Linear team **Software Factory** (`FACT`) and the [software factory project](https://linear.app/sanketf/project/software-factory-158de81370bc).
 - Verified all eight required workflow states through the Linear API. Team/project IDs are saved in `.env`.
 - Existing services on host port 8000 were left running; this factory uses host port 8001.
@@ -21,13 +21,14 @@ The local factory is running in Docker. Service connections are configured; tick
 - Registered the **Software Factory** Linear webhook for the `FACT` team, using the local signing secret. Webhook delivery is disabled until the first controlled run. Its ID and current public URL are stored in `.env`.
 - Configured the container's Git credential helper and copied the existing local Git author/committer identity into `.env`.
 - Verified private-repository Git access and a local temporary commit from inside the container, without pushing application code.
+- Enabled the Slack app's Messages tab and delivered the authorized setup notification successfully (HTTP 200 `ok`) to **Software Factory → Messages**.
 - Created the personal repository [sanketfirodiya/software-factory](https://github.com/sanketfirodiya/software-factory), now public. `origin` points there; `upstream` points to the original repository.
 
 ## Remaining
 
 Before a first trial, enable the **Software Factory** Linear webhook and `FACTORY_ENABLED` together after checking the tunnel address. No application build has been started.
 
-The authorized Slack setup notification returned HTTP 500; delivery is unconfirmed and was not retried. Slack failures are nonfatal, and approval decisions happen in Linear. The Supabase token's read-only project access is verified; application provisioning and database write permissions are not verified by the health check. Follow [GETTING_STARTED.md](GETTING_STARTED.md).
+Slack notification delivery is verified. The initial HTTP 500 was caused by `messages_tab_disabled`; enabling **App Home → Display Messages tab** fixed it. Slack failures are nonfatal, and approval decisions happen in Linear. The Supabase token's read-only project access is verified; application provisioning and database write permissions are not verified by the health check. Follow [GETTING_STARTED.md](GETTING_STARTED.md).
 
 The temporary empty private repository `factory-permission-check` remains because the available API credentials cannot delete repositories. It contains no code and can be removed through GitHub's repository settings.
 

@@ -50,6 +50,8 @@ docker compose exec factory python -m orchestrator.doctor --linear-ids
 
 Create a [Slack app](https://api.slack.com/apps), enable Incoming Webhooks, add one to the channel you want to use, and put that URL in `.env`. The four agent MCPs are Linear, GitHub, Vercel and Supabase. Slack is handled directly by the orchestrator, so no Slack MCP login is required.
 
+This installation sends notifications to the **Software Factory** app's **Messages** conversation. Its **App Home → Display Messages tab** setting must be enabled. With that setting disabled, Slack rejected messages with HTTP 500 and `messages_tab_disabled`. The setting is now enabled and a setup message was delivered successfully. Receiving notifications does not require enabling user replies in that tab; factory approvals still happen in Linear.
+
 ## 3. Start Mission Control
 
 Run commands from this directory:
@@ -118,7 +120,7 @@ Before enabling processing, verify:
 - `doctor --online` passes its API and Linear configuration checks.
 - The Vercel MCP browser login has completed.
 - Linear has the intended webhook URL and signing secret.
-- Slack's incoming webhook targets the intended factory channel.
+- Slack's incoming webhook targets the intended notification conversation.
 
 Keep processing disabled until you are ready for the first controlled ticket. To enable it later, set `FACTORY_ENABLED=true`, recreate the container, enable the **Software Factory** webhook in Linear, and move a new parent ticket in the configured team/project to `In Spec`. Verify that the webhook still points to the active port-8001 tunnel before enabling delivery.
 
