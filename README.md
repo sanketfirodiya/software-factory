@@ -1,3 +1,5 @@
+> **Understand the factory:** Read the [illustrated architecture walkthrough](docs/FACTORY_WALKTHROUGH.md) for components, triggers, data flow, approval gates, persistence and reliability limits.
+>
 > **Local setup:** This checkout includes setup fixes. Start with [GETTING_STARTED.md](GETTING_STARTED.md). Ticket processing stays disabled until credentials and integrations are verified. The upstream README below is retained as reference.
 
 # Minimum Viable Factory
