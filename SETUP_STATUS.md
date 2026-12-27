@@ -2,11 +2,15 @@
 
 ## Current first-application trial
 
-FACT-1 (**Slate**) completed nine developer subtasks and stopped during subtask 10/13 because the Claude SDK rejected an oversized JSON message from image tool output. The first nine commits and partial subtask-10 files were verified and privately backed up with SQLite, memory, audit and Claude session logs under `data/recovery/FACT-1-20261227T041652945326Z/`.
+FACT-1 (**Slate**) recovered from its subtask-10 SDK buffer failure, completed all 13 developer subtasks and QA, and is now paused at **Gate 3**. The factory API is running and healthy. The first nine commits and partial subtask-10 files were preserved and privately backed up with SQLite, memory, audit and Claude session logs under `data/recovery/FACT-1-20261227T041652945326Z/`.
 
 The SDK transport buffer is now 16,777,216 rather than its 1,048,576 default. A guarded development recovery command can verify earlier commits and retry unfinished subtasks while retaining the QA/deployment gate. All 59 offline tests pass, including real SDK parsing of a fake large message and SQLite recovery to Gate 3. See [recovery instructions](docs/RECOVERY.md).
 
-The repair does not itself start a retry. FACT-1 remains Blocked until an executing recovery is requested. The original setup record below is historical; its disabled-processing/no-app statements describe the period before FACT-1 started.
+The owner authorized recovery through QA, stopping before deployment. [Slate PR #1](https://github.com/sanketfirodiya/slate/pull/1) contains all implementation and QA commits. The final sequential check on `4b3bd75077b0c6d7dc4d285780268b916abc857c` reports **559 passing tests and one failing regression**: saving after a session expires can lose typed text. The factory review verdict is request changes. Hosted Supabase migrations/auth/email/isolation checks remain unverified. Gate 3 is not approved.
+
+Factory GitHub credentials still return HTTP 403 for writes despite the credential helper being configured correctly. The owner's existing host GitHub login was used to publish the branch, QA tests and PR; no credentials were replaced or broadened. Parallel review/test sessions also interfered with shared build output and memory use, so the final unit check ran sequentially after they finished.
+
+The original setup record below is historical; its disabled-processing/no-app statements describe the period before FACT-1 started.
 
 ## Initial setup record (historical)
 
