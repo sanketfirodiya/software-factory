@@ -104,6 +104,10 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
     parent_id = state.get("parent_issue_id", "")
     stage_subs = state.get("stage_sub_issues", {})
     impl_sub = stage_subs.get("Implementation", "")
+    resume_count = state.get("dev_completed_count", 0)
+    if type(resume_count) is not int or not 0 <= resume_count <= len(subtasks):
+        raise ValueError("Invalid completed-subtask count; inspect the recovery checkpoint")
+    completed_count = resume_count
 
     # Fallback: no subtasks means run a single dev agent
     if not subtasks:
@@ -146,6 +150,13 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
             f"Implement ONLY the files described in this subtask. "
             f"Commit with message: `{ticket_id}: {subtask_title}`"
         )
+        if resume_count:
+            extra += (
+                "\n\nThis is recovery of an interrupted development stage. "
+                "Earlier subtasks are already complete. Inspect git status, existing "
+                "files and commits before editing. Preserve partial work from the "
+                "interrupted session, finish this subtask, and do not repeat earlier subtasks."
+            )
         # post_updates=False: this node owns the single Implementation sub-issue
         # lifecycle, so each subtask must not start/close it itself.
         await run_agent(
@@ -169,13 +180,15 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
         return subtask_title
 
     # Run subtasks sequentially — they share one git working tree (see docstring).
-    for i, st in enumerate(subtasks):
+    for i, st in enumerate(subtasks[completed_count:], start=completed_count):
         try:
             await run_subtask(i, st)
+            completed_count = i + 1
         except Exception as e:  # noqa: BLE001 — surface any subtask failure as Blocked
             error_msg = f"Subtask {i + 1}/{len(subtasks)} ('{st['title']}') failed: {e}"
             audit_log(ticket_id, "dev_parallel_error", error_msg)
-            return {**state, "current_state": "Blocked", "error": error_msg}
+            return {**state, "current_state": "Blocked", "error": error_msg,
+                    "dev_completed_count": completed_count}
 
     # Open a single PR with all changes
     audit_log(ticket_id, "dev_parallel_done", f"all {len(subtasks)} subtasks complete")
@@ -221,4 +234,4 @@ async def dev_parallel(state: FactoryState) -> FactoryState:
         )
         await complete_stage_sub_issue(ticket_id, "Implementation", impl_sub)
 
-    return {**state, "current_state": "In QA"}
+    return {**state, "current_state": "In QA", "dev_completed_count": completed_count}

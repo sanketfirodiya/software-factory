@@ -1,5 +1,15 @@
 # Setup status
 
+## Current first-application trial
+
+FACT-1 (**Slate**) completed nine developer subtasks and stopped during subtask 10/13 because the Claude SDK rejected an oversized JSON message from image tool output. The first nine commits and partial subtask-10 files were verified and privately backed up with SQLite, memory, audit and Claude session logs under `data/recovery/FACT-1-20261227T041652945326Z/`.
+
+The SDK transport buffer is now 16,777,216 rather than its 1,048,576 default. A guarded development recovery command can verify earlier commits and retry unfinished subtasks while retaining the QA/deployment gate. All 59 offline tests pass, including real SDK parsing of a fake large message and SQLite recovery to Gate 3. See [recovery instructions](docs/RECOVERY.md).
+
+The repair does not itself start a retry. FACT-1 remains Blocked until an executing recovery is requested. The original setup record below is historical; its disabled-processing/no-app statements describe the period before FACT-1 started.
+
+## Initial setup record (historical)
+
 The local factory is running in Docker. Service connections are configured; ticket processing remains paused until the first controlled trial.
 
 ## Verified

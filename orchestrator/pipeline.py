@@ -234,6 +234,7 @@ async def run_pipeline(ticket_id: str, title: str, state_name: str) -> None:
                 "stage_sub_issues": stage_subs,
                 "repo_name": repo_full,
                 "workspace_path": workspace_path,
+                "dev_completed_count": 0,
             }
             audit_log(ticket_id, "pipeline_start", f"{state_name} repo={repo_full}")
             await asyncio.wait_for(

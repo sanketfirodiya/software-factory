@@ -18,6 +18,11 @@ def _last_dict(a: dict, b: dict) -> dict:
     return b if b else a
 
 
+def _max_count(a: int, b: int) -> int:
+    """Keep monotonic development progress when parallel QA branches merge."""
+    return max(a, b)
+
+
 class FactoryState(TypedDict):
     ticket_id: Annotated[str, _last]
     title: Annotated[str, _last]
@@ -28,6 +33,8 @@ class FactoryState(TypedDict):
     stage_sub_issues: Annotated[dict[str, str], _last_dict]
     repo_name: Annotated[str, _last]       # e.g. "ashtilawat/my-cool-app"
     workspace_path: Annotated[str, _last]  # e.g. "/app/workspace/LIN-42"
+    # Monotonic count; review/test branches may both carry the same value.
+    dev_completed_count: Annotated[int, _max_count]
 
 
 # Linear states that start or resume the pipeline.

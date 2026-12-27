@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 
-from orchestrator.config import MCP_CONFIG_PATH
+from orchestrator.config import MCP_CONFIG_PATH, SDK_MAX_BUFFER_SIZE
 
 
 def load_mcp_servers() -> dict:
@@ -40,6 +40,7 @@ def agent_options(workspace: str, allowed_tools: list[str]):
         allowed_tools=allowed_tools,
         mcp_servers=load_mcp_servers(),
         setting_sources=[],
+        max_buffer_size=SDK_MAX_BUFFER_SIZE,
     )
 
 

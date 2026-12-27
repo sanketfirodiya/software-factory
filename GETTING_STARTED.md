@@ -138,6 +138,8 @@ docker compose up -d
 
 Runtime data persists in `data/` (SQLite checkpoints and MCP login), `memory/`, `audit/` and `workspace/`. Keep these together if you back up a paused run. Run only one factory process against a given data directory; duplicate suppression is process-local.
 
+For a terminal developer-subtask failure, see [development recovery](docs/RECOVERY.md). The recovery command defaults to inspection only; an executing retry requires the API to be stopped, verifies earlier commits, preserves partial files, and retains Gate 3 before deployment.
+
 For local Python development instead of Docker:
 
 ```bash

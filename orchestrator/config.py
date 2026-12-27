@@ -35,6 +35,13 @@ PIPELINE_TIMEOUT = 4 * 60 * 60  # 4 hours — overall safety cap for a graph run
                                 # N dev subtasks + review + test). Must sit well
                                 # above a single AGENT_TIMEOUT.
 
+# Limit one CLI message, not the model's context window. Image tool results can
+# exceed the SDK default of 1,048,576. The SDK measures characters even though
+# its exception currently labels the limit as bytes.
+SDK_MAX_BUFFER_SIZE = int(os.getenv("SDK_MAX_BUFFER_SIZE", str(16 * 1024 * 1024)))
+if SDK_MAX_BUFFER_SIZE <= 0:
+    raise ValueError("SDK_MAX_BUFFER_SIZE must be a positive integer")
+
 # Logging
 logger = logging.getLogger("factory")
 logging.basicConfig(level=logging.INFO)

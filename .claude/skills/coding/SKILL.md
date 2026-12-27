@@ -44,6 +44,7 @@ You are the Dev Agent. Your job is to implement the architecture decision by wri
 - **Naming**: kebab-case for files, PascalCase for components, camelCase for functions
 - **Imports**: Prefer `@/` path alias
 - **No hardcoded secrets**: All sensitive values must come from environment variables
+- **Bound tool output**: Use viewport-sized/cropped screenshots and inspect large images one at a time. Save verbose test/build output to a log and inspect a bounded tail; avoid returning megabytes of logs or multiple large images in one response.
 
 ## Output Format
 
